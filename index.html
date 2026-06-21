@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>С ДР, Мама!</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            /* Заданная палитра */
+            --bg-sky: #87CEEB;       
+            --text-orange: #FF8C00;  
+            --text-dark: #cc7000;    
+            --card-bg: rgba(255, 255, 255, 0.85); 
+            --shadow: 0 10px 30px rgba(255, 140, 0, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            background-color: var(--bg-sky);
+            color: var(--text-orange);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Анимированные облака на фоне */
+        .clouds {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.6;
+        }
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            animation: floatClouds linear infinite;
+        }
+        .cloud::before, .cloud::after {
+            content: ''; position: absolute; background: white; border-radius: 50%;
+        }
+        .c1 { width: 100px; height: 30px; top: 10%; animation-duration: 40s; }
+        .c1::before { width: 50px; height: 50px; top: -25px; left: 10px; }
+        .c1::after { width: 40px; height: 40px; top: -15px; right: 15px; }
+        
+        .c2 { width: 120px; height: 35px; top: 30%; animation-duration: 55s; transform: scale(0.8); opacity: 0.8; }
+        .c2::before { width: 60px; height: 60px; top: -30px; left: 15px; }
+        .c2::after { width: 50px; height: 50px; top: -20px; right: 20px; }
+        
+        .c3 { width: 80px; height: 25px; top: 60%; animation-duration: 35s; transform: scale(1.2); }
+        .c3::before { width: 40px; height: 40px; top: -20px; left: 10px; }
+        .c3::after { width: 30px; height: 30px; top: -10px; right: 10px; }
+
+        @keyframes floatClouds {
+            0% { left: -150px; }
+            100% { left: 110vw; }
+        }
+
+        /* --- Экран приветствия --- */
+        #intro-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100dvh;
+            background-color: var(--bg-sky);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        .bouncing-gift {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        #start-btn {
+            background-color: var(--text-orange);
+            border: none;
+            border-radius: 30px;
+            padding: 20px 40px;
+            font-size: 1.2rem;
+            color: #FFFFFF;
+            font-weight: bold;
+            box-shadow: 0 8px 25px rgba(255, 140, 0, 0.5);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        #start-btn:active { transform: scale(0.92); }
+
+        /* --- Основной контент --- */
+        #main-content {
+            display: none;
+            padding: env(safe-area-inset-top, 20px) 20px env(safe-area-inset-bottom, 40px) 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .section {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            margin-bottom: 50px;
+            padding: 30px 20px;
+            background: var(--card-bg);
+            border-radius: 25px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .section.visible { opacity: 1; transform: translateY(0); }
+
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { font-size: 2.2rem; line-height: 1.2; margin-bottom: 10px; }
+        p { font-size: 1.1rem; line-height: 1.6; font-weight: 600; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* --- Полароидная Рамка --- */
+        .photo-frame {
+            background: #fff;
+            padding: 15px 15px 25px 15px;
+            box-shadow: 0 15px 35px rgba(255, 140, 0, 0.2);
+            display: inline-block;
+            margin: 20px auto 10px;
+            border-radius: 4px;
+            animation: floatFrame 5s ease-in-out infinite;
+            cursor: pointer;
+            transition: transform 0.3s;
+            position: relative;
+        }
+        .photo-frame:active { animation: none; transform: scale(0.95) rotate(0deg) !important; }
+        
+        .photo-image {
+            width: 220px; height: 220px;
+            background: #f5f5f5;
+            border-radius: 4px; overflow: hidden; border: 1px solid #eee;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .photo-image img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+        }
+        
+        .photo-caption { margin-top: 15px; font-family: 'Comic Sans MS', cursive, sans-serif; color: var(--text-dark); font-size: 1.3rem; font-weight: bold; }
+        @keyframes floatFrame {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-15px) rotate(2deg); }
+        }
+        .photo-pin {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 40px; height: 15px; background: rgba(255, 255, 255, 0.6);
+            border: 1px solid #ddd; box-shadow: 1px 1px 3px rgba(0,0,0,0.1); transform: translateX(-50%) rotate(-2deg);
+        }
+
+        /* Интерактивные подарки */
+        .gifts-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .gift-box {
+            background: rgba(255, 140, 0, 0.1); border: 2px dashed var(--text-orange);
+            border-radius: 15px; padding: 30px 10px; cursor: pointer; transition: all 0.3s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px;
+        }
+        .gift-box:active { transform: scale(0.95); background: rgba(255, 140, 0, 0.2); }
+        .gift-emoji { font-size: 3rem; margin-bottom: 10px; transition: transform 0.3s; }
+        .gift-text { font-size: 0.9rem; font-weight: bold; color: var(--text-dark); display: none; }
+        
+        .gift-box.opened { border-style: solid; background: #fff; }
+        .gift-box.opened .gift-emoji { transform: scale(1.2) rotate(10deg); }
+        .gift-box.opened .gift-text { display: block; animation: fadeIn 0.5s; }
+        .gift-box.opened .tap-hint { display: none; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Блок Истории */
+        .history-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+        .history-list li {
+            margin-bottom: 20px; font-size: 1rem; line-height: 1.5; padding-left: 35px; position: relative;
+            color: var(--text-dark); background: rgba(255,255,255,0.5); padding: 15px 15px 15px 40px; border-radius: 12px;
+        }
+        .history-list li::before { content: '🌟'; position: absolute; left: 10px; top: 15px; font-size: 1.2rem; }
+
+        /* Слот-машина */
+        .slot-machine {
+            background: #fff; border: 4px solid var(--text-orange); border-radius: 20px;
+            padding: 20px 12px; margin: 20px auto; max-width: 450px;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.05), var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        .slots-main-part {
+            flex-grow: 1;
+        }
+        .slots-container {
+            display: flex; justify-content: space-between; background: #333;
+            padding: 10px; border-radius: 12px;
+            box-shadow: inset 0 5px 10px rgba(0,0,0,0.5);
+        }
+        .reel {
+            flex: 1; background: #fff; margin: 0 4px; border-radius: 6px;
+            height: 60px; line-height: 60px; font-size: 1.05rem; font-weight: bold;
+            color: var(--text-dark); text-align: center; transition: filter 0.1s;
+            white-space: nowrap; overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            letter-spacing: -0.5px;
+        }
+
+        /* ВЕРТИКАЛЬНЫЙ РЫЧАГ КАЗИНО */
+        .lever-wrapper {
+            width: 50px;
+            height: 130px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .lever-base {
+            position: absolute;
+            top: 10px;
+            width: 26px;
+            height: 110px;
+            background: linear-gradient(to right, #444, #666, #333);
+            border-radius: 13px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.2);
+            padding: 5px 0;
+            display: flex;
+            justify-content: center;
+        }
+        /* Прорезь, по которой ходит стержень */
+        .lever-slot {
+            width: 6px;
+            height: 100%;
+            background: #111;
+            border-radius: 3px;
+            position: relative;
+        }
+        /* Сам шарик, двигающийся СТРОГО ВНИЗ (серая палка удалена из псевдоэлементов) */
+        .lever-arm {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            width: 32px;
+            height: 32px;
+            margin-left: -16px;
+            z-index: 10;
+            cursor: grab;
+            touch-action: none;
+            transform: translateY(0px); /* Управляется через JS строго по оси Y */
+        }
+        .lever-arm:active {
+            cursor: grabbing;
+        }
+        .lever-ball {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 10px 10px, #ff4500, #b31c00);
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset -2px -2px 5px rgba(0,0,0,0.3);
+        }
+        .lever-arm.returning {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+        }
+        .lever-hint {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            position: absolute;
+            bottom: -15px;
+            width: 80px;
+            text-align: center;
+        }
+        .lever-disabled .lever-arm {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        #jackpot-alert {
+            display: none; color: #FF4500; font-size: 1.6rem; font-weight: 900;
+            margin-top: 15px; text-transform: uppercase; letter-spacing: 2px;
+            animation: pulse 0.4s infinite alternate;
+        }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+        /* Скретч-карта */
+        .scratch-card-container {
+            position: relative; width: 280px; height: 140px; margin: 20px auto 0;
+            border-radius: 15px; overflow: hidden; box-shadow: var(--shadow);
+            background: #fff;
+        }
+        .scratch-content {
+            position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; background: linear-gradient(135deg, #fff, #ffe4b5);
+            color: var(--text-dark); font-weight: bold; font-size: 1.2rem; text-align: center;
+            border: 2px dashed var(--text-orange); border-radius: 15px; padding: 10px;
+        }
+        #scratch-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer;
+            border-radius: 15px; touch-action: none;
+        }
+
+        /* Маленькая, аккуратная кнопка музыки в углу */
+        #music-control {
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 15px);
+            right: 15px;
+            width: 42px;
+            height: 42px;
+            background-color: rgba(255, 255, 255, 0.85);
+            border: 2px solid var(--text-orange);
+            color: var(--text-orange);
+            border-radius: 50%;
+            font-size: 1.2rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            cursor: pointer;
+            opacity: 0.65;
+            transition: opacity 0.3s, transform 0.2s;
+        }
+        #music-control:active {
+            transform: scale(0.9);
+            opacity: 1;
+        }
+        .music-playing {
+            opacity: 0.9 !important;
+            animation: musicPulse 2s infinite ease-in-out;
+        }
+        @keyframes musicPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); box-shadow: 0 4px 15px rgba(255, 140, 0, 0.3); }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="music-control">🔊</button>
+
+    <div class="clouds">
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="cloud c3"></div>
+    </div>
+
+    <div id="intro-screen">
+        <div class="bouncing-gift">🎁</div>
+        <button id="start-btn">Тапни, чтобы начать!</button>
+    </div>
+
+    <div id="main-content">
+        
+        <div class="section">
+            <h1>С Днём Рождения,<br>Мама! ❤️</h1>
+            <p>Пусть каждый твой день будет таким же безоблачным, как это небо, и ярким, как апельсин!</p>
+            
+            <div class="photo-frame" onclick="confetti({particleCount: 50, spread: 60, origin: {y: 0.5}})">
+                <div class="photo-pin"></div>
+                <div class="photo-image">
+                    <img src="mam.jpg" alt="Мама">
+                </div>
+                <div class="photo-caption">Самой лучшей! ❤️</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Секретные пожелания ✨</h2>
+            <p style="font-size: 0.95rem;">Нажимай на коробочки, чтобы открыть!</p>
+            <div class="gifts-container">
+                <div class="gift-box" onclick="openGift(this, '🌺', 'Здоровья и сил!')">
+                    <div class="gift-emoji">📦</div><span class="tap-hint">Нажми!</span><div class="gift-text"></div>
+                </div>
+                <div class="gift-box" onclick="openGift(this, '😁', 'Отличного настроения!')">
+                    <div class="gift-emoji">📦</div><span class="tap-hint">Нажми!</span><div class="gift-text"></div>
+                </div>
+                <div class="gift-box" onclick="openGift(this, '☕', 'Легких понедельников!')">
+                    <div class="gift-emoji">📦</div><span class="tap-hint">Нажми!</span><div class="gift-text"></div>
+                </div>
+                <div class="gift-box" onclick="openGift(this, '💖', 'Бесконечной любви!')">
+                    <div class="gift-emoji">📦</div><span class="tap-hint">Нажми!</span><div class="gift-text"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🎰 Однорукий бандит комплиментов</h2>
+            <p style="font-size: 1.2rem; margin-bottom: 15px;">🤑ДЕПАЙ🤑</p>
+            
+            <div class="slot-machine">
+                <div class="slots-main-part">
+                    <div class="slots-container">
+                        <div class="reel" id="reel1">Крути</div>
+                        <div class="reel" id="reel2">Рычаг</div>
+                        <div class="reel" id="reel3">👇</div>
+                    </div>
+                </div>
+                
+                <div class="lever-wrapper" id="lever-container">
+                    <div class="lever-base">
+                        <div class="lever-slot"></div>
+                    </div>
+                    <div class="lever-arm" id="lever-arm">
+                        <div class="lever-ball"></div>
+                    </div>
+                    <div class="lever-hint">ТЯНИ ВНИЗ</div>
+                </div>
+            </div>
+            <div id="jackpot-alert">🔥 ДЖЕКПОТ! 🔥</div>
+        </div>
+
+        <div class="section">
+            <h2>📅 Этот день в истории</h2>
+            <p style="margin-bottom: 20px;">События 26 июня:</p>
+            <ul class="history-list" id="dynamic-history-list"></ul>
+        </div>
+
+        <div class="section" style="margin-bottom: 80px;">
+            <h2>🎫 Счастливый билетик</h2>
+            <p style="font-size: 0.95rem;">Сотри защитный слой пальцем, чтобы забрать свой подарок!</p>
+            <div class="scratch-card-container">
+                <div class="scratch-content">
+                    <span style="font-size: 2rem;">🫂</span>
+                    Крепкие обнимашки!
+                </div>
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="music/good_morning_to_all.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const introScreen = document.getElementById('intro-screen');
+        const mainContent = document.getElementById('main-content');
+        const startBtn = document.getElementById('start-btn');
+        const bgMusic = document.getElementById('bg-music');
+        const musicControl = document.getElementById('music-control');
+
+        let isMusicPlaying = false;
+
+        // --- ДИНАМИЧЕСКИЕ ФАКТЫ ---
+        const historyFactsPool = [
+            "<strong>2015 год:</strong> Взрыв в шиитской мечети Кувейта. Террорист-смертник привел в действие жилет с поражающими элементами, которые мгновенно разорвали на части 27 молящихся людей и залили кровью священные стены. 🕌",
+            "<strong>1498 год:</strong> В Китае изобретена первая зубная щётка современной формы. Её щетину сделали из жёсткого ворса дикого кабана. 🪥",
+            "<strong>1541 год:</strong> В Лиме заговорщики убили испанского конкистадора Франсиско Писарро. Конец эпохи великого и беспощадного завоевателя империи инков. ⚔️",
+            "<strong>1794 год:</strong> Битва при Флёрюсе. Французы впервые в истории применили привязной аэростат «L'Entreprenant» для военной разведки. 🎈",
+            "<strong>1824 год:</strong> Родился Уильям Томсон, известный как лорд Кельвин. Выдающийся физик, вычисливший абсолютный ноль температуры. 🌡️",
+            "<strong>1096 год:</strong> Начало Первого крестового похода. Тысячи рыцарей и паломников двинулись на Восток, навсегда изменив карту средневекового мира. 🛡️",
+            "<strong>1906 год:</strong> В Ле-Мане стартовал первый в истории Гран-при Франции. Так родилась великая эпоха автомобильных гонок. 🏎️",
+            "<strong>1907 год:</strong> Дерзкое ограбление инкассаторской кареты в Тифлисе. Громкая экспроприация большевиков под руководством Камо, всколыхнувшая Российскую империю. 💰",
+            "<strong>1925 год:</strong> Премьера фильма Чарли Чаплина «Золотая лихорадка». Шедевр немого кино с легендарным «танцем булочек». 🎬",
+            "<strong>1927 год:</strong> На Кони-Айленде открылись легендарные американские горки «Циклон». Икона экстремальной архитектуры, работающая по сей день. 🎢",
+            "<strong>1936 год:</strong> Первый полёт вертолёта Focke-Wulf Fw 61. Первый в мире по-настоящему стабильный и управляемый винтокрылый аппарат. 🚁",
+            "<strong>1483 год:</strong> Ричард III провозглашён королём Англии. Один из самых загадочных и оклеветанных монархов, ставший главным злодеем в пьесах Шекспира. 👑",
+            "<strong>1945 год:</strong> В Сан-Франциско подписан Устав ООН. Исторический момент объединения 50 государств ради мира и глобальной безопасности. 🇺🇳",
+            "<strong>1260 год до н.э.:</strong> Зарождение древней фармакологии. Исторические источники фиксируют первые системные попытки египетских врачей лечить стоматологические недуги знати с помощью лекарственных трав и минералов. 🏜️",
+            "<strong>1954 год:</strong> В Обнинске запущена первая в мире атомная электростанция. Начало эры мирного атома. ⚛️",
+            "<strong>2010 год:</strong> Анонсирован процессор Apple A4 в составе смартфона iPhone 4. Переход на собственную архитектуру чипов определил долгосрочную стратегию развития мобильного железа компании. 📱",
+            "<strong>1968 год:</strong> Родился Паоло Мальдини. Легендарный футболист, икона защиты и символ абсолютной преданности «Милану». ⚽",
+            "<strong>1974 год:</strong> В супермаркете Огайо впервые отсканировали коммерческий штрих-код. Им стала пачка жвачки Juicy Fruit. 🛒",
+            "<strong>1976 год:</strong> В Торонто открыта башня CN Tower. На тридцать лет она стала самым высоким зданием в мире. 🗼",
+            "<strong>1992 год:</strong> «Датская сказка» на Евро-1992. Сборная Дании, попавшая на турнир в последний момент, сенсационно стала чемпионом Европы. 🏆",
+            "<strong>1993 год:</strong> Родилась Ариана Гранде. Поп-звезда с феноменальным вокалом в четыре октавы и миллионами поклонников по всему миру. 🎵",
+            "<strong>1997 год:</strong> Вышла книга «Гарри Поттер и философский камень». Начало вселенной, которая навсегда изменила детскую литературу. 🧙‍♂️",
+            "<strong>2000 год:</strong> Обнародован «черновик» генома человека. Учёные открыли главную генетическую книгу жизни. 🧬",
+            "<strong>1998 год:</strong> Официальный релиз легендарной ОС Windows 98. Мир получил улучшенную поддержку USB, Internet Explorer и культовые синие экраны смерти. 🪟",
+            "<strong>2016 год:</strong> Торжественное открытие расширенного Панамского канала. Грандиозный проект, значительно увеличивший пропускную способность ключевой морской артерии. 🚢"
+        ];
+
+        function renderRandomFacts() {
+            const list = document.getElementById('dynamic-history-list');
+            list.innerHTML = ''; 
+            const shuffled = [...historyFactsPool].sort(() => 0.5 - Math.random());
+            shuffled.slice(0, 4).forEach(fact => {
+                const li = document.createElement('li');
+                li.innerHTML = fact;
+                list.appendChild(li);
+            });
+        }
+        renderRandomFacts();
+
+        // --- СЛОВА ДЛЯ СЛОТОВ ---
+        const wordsReel1 = ["Самая", "Просто", "Супер", "Наша", "Очень", "Мега", "Всегда"];
+        const wordsReel2 = ["Милая", "Умная", "Яркая", "Крутая", "№1", "Добрая", "Нежная"];
+        const wordsReel3 = ["Мама", "Душа", "Муза", "Звезда", "Ангел", "Мамуля", "Чудо"];
+
+        let spinCount = 0;
+        let isSpinning = false; 
+
+        function spinSlots() {
+            spinCount++;
+            isSpinning = true;
+            document.getElementById('lever-container').classList.add('lever-disabled');
+            
+            const r1 = document.getElementById('reel1');
+            const r2 = document.getElementById('reel2');
+            const r3 = document.getElementById('reel3');
+            const alertBox = document.getElementById('jackpot-alert');
+
+            alertBox.style.display = 'none';
+
+            r1.style.filter = 'blur(4px)';
+            r2.style.filter = 'blur(4px)';
+            r3.style.filter = 'blur(4px)';
+
+            let int1 = setInterval(() => r1.innerText = wordsReel1[Math.floor(Math.random()*wordsReel1.length)], 60);
+            let int2 = setInterval(() => r2.innerText = wordsReel2[Math.floor(Math.random()*wordsReel2.length)], 60);
+            let int3 = setInterval(() => r3.innerText = wordsReel3[Math.floor(Math.random()*wordsReel3.length)], 60);
+
+            setTimeout(() => {
+                clearInterval(int1);
+                r1.style.filter = 'none';
+                r1.innerText = (spinCount === 3) ? "Мама" : wordsReel1[Math.floor(Math.random()*wordsReel1.length)];
+            }, 900);
+
+            setTimeout(() => {
+                clearInterval(int2);
+                r2.style.filter = 'none';
+                r2.innerText = (spinCount === 3) ? "номер" : wordsReel2[Math.floor(Math.random()*wordsReel2.length)];
+            }, 1400);
+
+            setTimeout(() => {
+                clearInterval(int3);
+                r3.style.filter = 'none';
+                
+                if (spinCount === 3) {
+                    r3.innerText = "один!";
+                    alertBox.style.display = 'block';
+                    confetti({ particleCount: 150, spread: 80, scalar: 1.2 });
+                    confetti({ particleCount: 100, spread: 100, origin: { y: 0.6 }, colors: ['#FFD700', '#FFA500', '#FF4500'] });
+                } else {
+                    r3.innerText = wordsReel3[Math.floor(Math.random()*wordsReel3.length)];
+                    confetti({ particleCount: 35, spread: 45, colors: ['#FF8C00', '#FFFFFF'] });
+                }
+                
+                isSpinning = false;
+                document.getElementById('lever-container').classList.remove('lever-disabled');
+            }, 1900);
+        }
+
+        // --- ЛОГИКА ДЛЯ ВЕРТИКАЛЬНОГО РЫЧАГА ---
+        const leverArm = document.getElementById('lever-arm');
+        let isDraggingLever = false;
+        let startY = 0;
+        const maxPullDistance = 75;
+
+        function handleLeverStart(e) {
+            if (isSpinning) return;
+            isDraggingLever = true;
+            leverArm.classList.remove('returning');
+            startY = e.touches ? e.touches[0].clientY : e.clientY;
+        }
+
+        function handleLeverMove(e) {
+            if (!isDraggingLever || isSpinning) return;
+            const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+            let deltaY = currentY - startY;
+            
+            if (deltaY < 0) deltaY = 0;
+            if (deltaY > maxPullDistance) deltaY = maxPullDistance;
+            
+            leverArm.style.transform = `translateY(${deltaY}px)`;
+
+            if (deltaY >= maxPullDistance) {
+                triggerLeverAction();
+            }
+        }
+
+        function handleLeverEnd() {
+            if (!isDraggingLever) return;
+            isDraggingLever = false;
+            if (!isSpinning) {
+                resetLever();
+            }
+        }
+
+        function triggerLeverAction() {
+            isDraggingLever = false;
+            resetLever();
+            spinSlots();
+        }
+
+        function resetLever() {
+            leverArm.classList.add('returning');
+            leverArm.style.transform = 'translateY(0px)';
+        }
+
+        // Ивенты мыши для десктопов
+        leverArm.addEventListener('mousedown', handleLeverStart);
+        window.addEventListener('mousemove', handleLeverMove);
+        window.addEventListener('mouseup', handleLeverEnd);
+
+        // Ивенты тача для смартфонов
+        leverArm.addEventListener('touchstart', handleLeverStart, { passive: true });
+        window.addEventListener('touchmove', handleLeverMove, { passive: false });
+        window.addEventListener('touchend', handleLeverEnd);
+
+        // --- МЕХАНИКА: Скретч-карта ---
+        const canvas = document.getElementById('scratch-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        function initScratchCard() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+            
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#A9A9A9';
+            for(let i=0; i<50; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 20, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            ctx.font = "bold 18px sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("СТЕРЕТЬ ЗДЕСЬ", canvas.width / 2, canvas.height / 2);
+        }
+
+        function scratch(e) {
+            if (!isDrawing) return;
+            e.preventDefault(); 
+            
+            const rect = canvas.getBoundingClientRect();
+            let x, y;
+            
+            if (e.touches && e.touches.length > 0) {
+                x = e.touches[0].clientX - rect.left;
+                y = e.touches[0].clientY - rect.top;
+            } else {
+                x = e.clientX - rect.left;
+                y = e.clientY - rect.top;
+            }
+            
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(x, y, 22, 0, Math.PI * 2); 
+            ctx.fill();
+        }
+
+        canvas.addEventListener('mousedown', () => isDrawing = true);
+        canvas.addEventListener('mousemove', scratch);
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+        canvas.addEventListener('mouseleave', () => isDrawing = false);
+
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, {passive: false});
+        canvas.addEventListener('touchmove', scratch, {passive: false});
+        canvas.addEventListener('touchend', () => isDrawing = false);
+
+        // --- ОБЩАЯ ЛОГИКА ---
+        function firework() {
+            var duration = 4 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                var confettiColors = ['#FF8C00', '#87CEEB', '#FFFFFF', '#FFA500'];
+                confetti(Object.assign({}, defaults, { particleCount, colors: confettiColors, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, colors: confettiColors, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function openGift(element, emoji, text) {
+            if (element.classList.contains('opened')) return;
+            const rect = element.getBoundingClientRect();
+            const x = (rect.left + rect.width / 2) / window.innerWidth;
+            const y = (rect.top + rect.height / 2) / window.innerHeight;
+            confetti({ particleCount: 30, spread: 40, origin: { x: x, y: y }, colors: ['#FF8C00', '#FFFFFF'] });
+            element.classList.add('opened');
+            element.querySelector('.gift-emoji').innerText = emoji;
+            element.querySelector('.gift-text').innerText = text;
+        }
+
+        const setupScrollAnimation = () => {
+            const sections = document.querySelectorAll('.section');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+            }, { threshold: 0.15 });
+            sections.forEach(section => observer.observe(section));
+        };
+
+        // Старт
+        startBtn.addEventListener('click', () => {
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                musicControl.style.display = 'flex';
+                musicControl.classList.add('music-playing');
+            }).catch(e => console.log("Автоплей аудио заблокирован:", e));
+
+            firework();
+
+            introScreen.style.transform = 'translateY(-100%)';
+            introScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                introScreen.style.display = 'none';
+                mainContent.style.display = 'block';
+                setupScrollAnimation();
+                initScratchCard(); 
+                window.scrollTo(0, 0);
+            }, 800);
+        });
+
+        // Музыка
+        musicControl.addEventListener('click', () => {
+            if (isMusicPlaying) {
+                bgMusic.pause(); 
+                musicControl.innerText = '❌'; 
+                musicControl.classList.remove('music-playing');
+                isMusicPlaying = false;
+            } else {
+                bgMusic.play(); 
+                musicControl.innerText = '🔊'; 
+                musicControl.classList.add('music-playing');
+                isMusicPlaying = true;
+            }
+        });
+    </script>
+</body>
+</html>
